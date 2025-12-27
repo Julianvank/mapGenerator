@@ -1,0 +1,52 @@
+﻿<Window x:Class="frontEnd.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:frontEnd"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800">
+    <!-- <Grid> -->
+    <!--     <Canvas x:Name="MapCanvas" Background="White" MinWidth="600" MinHeight="600" Width="800" Height="800"> -->
+    <!-- -->
+    <!--         <StackPanel Orientation="Vertical" HorizontalAlignment="Right" VerticalAlignment="Top" Width="300"> -->
+    <!--             <TextBlock Text="Enter Rows:"/> -->
+    <!--             <TextBox x:Name="RowInput" Width="100"/> -->
+    <!--             <TextBlock Text="Enter Columns:"/> -->
+    <!--             <TextBox x:Name="ColInput" Width="100"/> -->
+    <!--             <Button Content="Generate" Click="GenerateButton_Click"/> -->
+    <!--         </StackPanel> -->
+    <!--          -->
+    <!--     </Canvas> -->
+    <!-- </Grid> -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="4*"/>  <!-- Main map area -->
+            <ColumnDefinition Width="1*"/>  <!-- Controls area -->
+        </Grid.ColumnDefinitions>
+        
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/> <!-- Allows Canvas to fill available space -->
+            <RowDefinition Height="Auto"/> <!-- For other controls like buttons -->
+        </Grid.RowDefinitions>
+
+        <Canvas x:Name="MapCanvas" 
+                HorizontalAlignment="Stretch" 
+                VerticalAlignment="Stretch"
+                Background="White"
+                Grid.Column="0" 
+                Grid.Row="0" />
+
+        <StackPanel Orientation="Vertical" 
+                    HorizontalAlignment="Center" 
+                    VerticalAlignment="Center"
+                    Grid.Row="1" Grid.Column="1" 
+                    Margin="5">
+            <TextBlock Text="Enter Rows:"/>
+            <TextBox x:Name="RowInput" Width="100"/>
+            <TextBlock Text="Enter Columns:"/>
+            <TextBox x:Name="ColInput" Width="100"/>
+            <Button Content="Generate" Click="GenerateButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
