@@ -1,13 +1,7 @@
-﻿using System.Text;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using mapGenerator;
 using mapGenerator.Tiles;
 
@@ -18,23 +12,24 @@ namespace frontEnd;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private TileGrid tileGrid; // Declare the TileGrid
-    private int TileSize = 40; // Define size of each tile
-    private const int Border = 5; // Define border size
-
-    public MainWindow()
+    private TileGrid _tileGrid; 
+    private int _tileSize = 40; 
+    private const int ChunkSize = 32; 
+    private const int Dpi = 96;
+    
+    public MainWindow(TileGrid tileGrid)
     {
+        this._tileGrid = tileGrid;
         InitializeComponent();
 
         GenerateMap(1, 1);
     }
 
-
     private void GenerateButton_Click(object sender, RoutedEventArgs e)
     {
         if (int.TryParse(RowInput.Text, out int rows) && int.TryParse(ColInput.Text, out int columns))
         {
-            TileSize = calculateSquareSize(MapCanvas, rows, columns);
+            _tileSize = CalculateSquareSize(MapCanvas, rows, columns);
 
             GenerateMap(rows, columns);
         }
@@ -44,40 +39,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private int calculateSquareSize(Canvas canvas, int rows, int columns)
+    private int CalculateSquareSize(Canvas canvas, int rows, int columns)
     {
-        double currentHeight = canvas.ActualHeight;
-        double currentWidth = canvas.ActualWidth;
+        var currentHeight = canvas.ActualHeight;
+        var currentWidth = canvas.ActualWidth;
 
         var posWidth = Math.Floor((currentWidth) / columns);
         var posHeight = Math.Floor((currentHeight) / rows);
 
         var squareSize = posWidth <= posHeight ? posWidth : posHeight;
-        if (squareSize < 1)
-        {
-            MessageBox.Show(
-                $"The generated map has a higher resolution {columns}, {rows}" +
-                $" than possible space. {Math.Floor(currentWidth)}, {Math.Floor(currentHeight)} " +
-                $"A part of the map is not shown");
-            squareSize = 1;
-        }
+        
+        if (!(squareSize < 1)) return (int)squareSize;
+        MessageBox.Show(
+            $"The generated map has a higher resolution {columns}, {rows}" +
+            $" than possible space. {Math.Floor(currentWidth)}, {Math.Floor(currentHeight)} " +
+            $"A part of the map is not shown");
+        squareSize = 1;
 
         return (int)squareSize;
-    }
-    
-    private void MapCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        // TileSize = CalculateNewTileSize(MapCanvas.ActualWidth, MapCanvas.ActualHeight, tileGrid.Height, tileGrid.Width);
-        // DrawMap(); // Redraw the map with the new tile size
-    }
-
-    private int CalculateNewTileSize(double canvasWidth, double canvasHeight, int rows, int columns)
-    {
-        var posWidth = Math.Floor(canvasWidth / columns);
-        var posHeight = Math.Floor(canvasHeight / rows);
-        var squareSize = Math.Min(posWidth, posHeight);
-    
-        return squareSize < 1 ? 1 : (int)squareSize; // Ensure size is at least 1
     }
 
     private void DrawMap()
@@ -85,23 +64,45 @@ public partial class MainWindow : Window
         // Clear existing children only if we are not caching the bitmap
         MapCanvas.Children.Clear();
 
-        int tileCount = tileGrid.Width * tileGrid.Height;
+        var chunkCountX = (int)Math.Ceiling((double)_tileGrid.Width / ChunkSize);
+        var chunkCountY = (int)Math.Ceiling((double)_tileGrid.Height / ChunkSize);
 
-        var bitmapSource = new RenderTargetBitmap(tileGrid.Width * TileSize, tileGrid.Height * TileSize, 96, 96,
+        for (var chunkY = 0; chunkY < chunkCountY; chunkY++)
+        {
+            for (var chunkX = 0; chunkX < chunkCountX; chunkX++)
+            {
+                var chunkWidth = Math.Min(ChunkSize, _tileGrid.Width - chunkX * ChunkSize);
+                var chunkHeight = Math.Min(ChunkSize, _tileGrid.Height - chunkY * ChunkSize);
+
+                var bitmapSource = RenderChunk(chunkX, chunkY, chunkWidth, chunkHeight);
+                var mappedImage = new Image
+                {
+                    Source = bitmapSource
+                };
+
+                MapCanvas.Children.Add(mappedImage);
+                Canvas.SetLeft(mappedImage, chunkX * ChunkSize * _tileSize);
+                Canvas.SetTop(mappedImage, chunkY * ChunkSize * _tileSize);
+            }
+        }
+    }
+
+    private RenderTargetBitmap RenderChunk(int chunkX, int chunkY, int chunkWidth, int chunkHeight)
+    {
+        var bitmapSource = new RenderTargetBitmap(chunkWidth * _tileSize, chunkHeight * _tileSize, Dpi, Dpi,
             PixelFormats.Pbgra32);
         var drawingVisual = new DrawingVisual();
 
         using (var dc = drawingVisual.RenderOpen())
         {
-            for (var i = 0; i < tileGrid.Height; i++)
+            for (var i = 0; i < chunkHeight; i++)
             {
-                for (var j = 0; j < tileGrid.Width; j++)
+                for (var j = 0; j < chunkWidth; j++)
                 {
-                    var tile = tileGrid.GetTile(j, i);
-                    // var brush = new SolidColorBrush(tile.Color);
+                    var tile = _tileGrid.GetTile(chunkX * ChunkSize + j, chunkY * ChunkSize + i);
                     var brush = GetBrush(tile.Color);
 
-                    var rect = new Rect(j * TileSize, i * TileSize, TileSize, TileSize);
+                    var rect = new Rect(j * _tileSize, i * _tileSize, _tileSize, _tileSize);
                     dc.DrawRectangle(brush, null, rect);
                 }
             }
@@ -109,16 +110,9 @@ public partial class MainWindow : Window
 
         bitmapSource.Render(drawingVisual);
 
-        // Create an Image and set its Source to the RenderTargetBitmap
-        var mappedImage = new Image
-        {
-            Source = bitmapSource
-        };
-
-        MapCanvas.Children.Add(mappedImage);
+        return bitmapSource;
     }
 
-// Adjust the GenerateMap method to clear the Canvas only once if necessary.
     private void GenerateMap(int rows, int columns)
     {
         var tiles = new List<Tile>
@@ -129,19 +123,18 @@ public partial class MainWindow : Window
             new ForestTile()
         };
 
-        tileGrid = new TileGrid(columns, rows, tiles);
+        _tileGrid = new TileGrid(columns, rows, tiles);
         DrawMap();
     }
-    
-    private Dictionary<Color, SolidColorBrush> brushCache = new Dictionary<Color, SolidColorBrush>();
+
+    private readonly Dictionary<Color, SolidColorBrush> _brushCache = new Dictionary<Color, SolidColorBrush>();
 
     private SolidColorBrush GetBrush(Color color)
     {
-        if (!brushCache.TryGetValue(color, out var brush))
-        {
-            brush = new SolidColorBrush(color);
-            brushCache[color] = brush; // Cache it
-        }
+        if (_brushCache.TryGetValue(color, out var brush)) return brush;
+        brush = new SolidColorBrush(color);
+        _brushCache[color] = brush; // Cache it
+
         return brush;
     }
 }
