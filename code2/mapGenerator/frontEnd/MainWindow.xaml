@@ -34,6 +34,7 @@
                 Background="White"
                 Grid.Column="0" 
                 Grid.Row="0"
+                SizeChanged="MapCanvas_SizeChanged"
                 />
                 <!-- HorizontalAlignment="Stretch" -->
                 <!-- VerticalAlignment="Stretch" -->
