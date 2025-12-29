@@ -19,28 +19,31 @@
     <!--          -->
     <!--     </Canvas> -->
     <!-- </Grid> -->
-    <Grid>
+    <Grid Margin="5">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="4*"/>  <!-- Main map area -->
-            <ColumnDefinition Width="1*"/>  <!-- Controls area -->
+            <ColumnDefinition Width="4*"/>  
+            <ColumnDefinition Width="1*"/> 
         </Grid.ColumnDefinitions>
         
         <Grid.RowDefinitions>
-            <RowDefinition Height="*"/> <!-- Allows Canvas to fill available space -->
-            <RowDefinition Height="Auto"/> <!-- For other controls like buttons -->
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Canvas x:Name="MapCanvas" 
-                HorizontalAlignment="Stretch" 
-                VerticalAlignment="Stretch"
                 Background="White"
                 Grid.Column="0" 
-                Grid.Row="0" />
+                Grid.Row="0"
+                />
+                <!-- HorizontalAlignment="Stretch" -->
+                <!-- VerticalAlignment="Stretch" -->
+                <!-- Grid.Row="0"  -->
 
         <StackPanel Orientation="Vertical" 
-                    HorizontalAlignment="Center" 
-                    VerticalAlignment="Center"
-                    Grid.Row="1" Grid.Column="1" 
+                    HorizontalAlignment="Right" 
+                    VerticalAlignment="Top"
+                    Grid.Column="1" 
+                    Grid.Row="0"
                     Margin="5">
             <TextBlock Text="Enter Rows:"/>
             <TextBox x:Name="RowInput" Width="100"/>
@@ -48,5 +51,6 @@
             <TextBox x:Name="ColInput" Width="100"/>
             <Button Content="Generate" Click="GenerateButton_Click"/>
         </StackPanel>
+                    <!-- Grid.Row="0"  -->
     </Grid>
 </Window>

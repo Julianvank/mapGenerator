@@ -49,12 +49,12 @@ public partial class MainWindow : Window
         if (int.TryParse(RowInput.Text, out int rows) && int.TryParse(ColInput.Text, out int columns))
         {
             TileSize = calculateSquareSize(MapCanvas, rows, columns);
-            if (TileSize <= 0)
-            {
-                MessageBox.Show(
-                    "Calculated TileSize is invalid for. A part of the map might not be shown");
-                TileSize = 1;
-            }
+            // if (TileSize <= 0)
+            // {
+            //     MessageBox.Show(
+            //         "Calculated TileSize is invalid for. A part of the map might not be shown");
+            //     TileSize = 1;
+            // }
 
             GenerateMap(rows, columns);
         }
@@ -70,40 +70,47 @@ public partial class MainWindow : Window
         double currentWidth = canvas.ActualWidth;
 
         // var posWidth = (int)Math.Round((currentWidth - Border * 2) / 5 * 4) / columns;
-        var posWidth = (int)Math.Round((currentWidth - Border * 2)) / columns;
+        var posWidth = Math.Floor((currentWidth) / columns);
         // var posHeight = (int)Math.Round((currentHeight - Border * 2)) / rows;
-        var posHeight = (int)Math.Round((currentHeight - Border * 2)) / rows;
+        var posHeight = Math.Floor((currentHeight) / rows);
 
-        return posWidth <= posHeight ? posWidth : posHeight;
+        var squareSize = posWidth <= posHeight ? posWidth : posHeight;
+        if (squareSize < 1)
+        {
+            MessageBox.Show(
+                $"The generated map has a higher resolution {columns}, {rows}" +
+                $" than possible space. {Math.Floor(currentWidth)}, {Math.Floor(currentHeight)} " +
+                $"A part of the map is not shown");
+            squareSize = 1;
+        }
+
+        return (int)squareSize;
     }
 
     private void DrawMap()
     {
         // Clear previous elements from the canvas if necessary
         MapCanvas.Children.Clear(); // Assuming you have a MapCanvas defined in your XAML
-        int xPos = Border;
-        int yPos = Border;
+        var xPos = Border;
+        var yPos = Border;
 
-        for (int i = 0; i < tileGrid.Height; i++)
+        for (var i = 0; i < tileGrid.Height; i++)
         {
-            for (int j = 0; j < tileGrid.Width; j++)
+            for (var j = 0; j < tileGrid.Width; j++)
             {
-                Tile tile = tileGrid.GetTile(j, i); // Get the tile from the TileGrid
+                var tile = tileGrid.GetTile(j, i);
 
-                if (tile != null) // Check if tile exists
+                var rect = new Rectangle
                 {
-                    Rectangle rect = new Rectangle
-                    {
-                        Width = TileSize,
-                        Height = TileSize,
-                        Fill = new SolidColorBrush(tile.Color)
-                    };
+                    Width = TileSize,
+                    Height = TileSize,
+                    Fill = new SolidColorBrush(tile.Color)
+                };
 
-                    MapCanvas.Children.Add(rect);
-                    Canvas.SetTop(rect, yPos);
-                    Canvas.SetLeft(rect, xPos);
-                }
-
+                MapCanvas.Children.Add(rect);
+                Canvas.SetTop(rect, yPos);
+                Canvas.SetLeft(rect, xPos);
+                
                 xPos += TileSize; // Move to the next column
             }
 
@@ -111,23 +118,4 @@ public partial class MainWindow : Window
             xPos = Border; // Reset x position for the new row
         }
     }
-
-    // private static void PrintGrid()
-    // {
-    //     for (int y = 0; y < tileGrid.Height; y++)
-    //     {
-    //         for (int x = 0; x < tileGrid.Width; x++)
-    //         {
-    //             if (tileGrid.GetTile(x, y) != null)
-    //             {
-    //                 Console.Write(tileGrid.GetTile(x, y).GetTileType().Substring(0, 1) + " "); // Print first letter of the tile
-    //             }
-    //             else
-    //             {
-    //                 Console.Write(". "); // Print a dot for empty spaces
-    //             }
-    //         }
-    //         Console.WriteLine();
-    //     }
-    // }
 }

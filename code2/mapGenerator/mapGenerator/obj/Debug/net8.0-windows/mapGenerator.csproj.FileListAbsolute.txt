@@ -9,3 +9,4 @@ E:\Programs\MapVisualisation\code2\mapGenerator\mapGenerator\obj\Debug\net8.0-wi
 E:\Programs\MapVisualisation\code2\mapGenerator\mapGenerator\obj\Debug\net8.0-windows\refint\mapGenerator.dll
 E:\Programs\MapVisualisation\code2\mapGenerator\mapGenerator\obj\Debug\net8.0-windows\mapGenerator.pdb
 E:\Programs\MapVisualisation\code2\mapGenerator\mapGenerator\obj\Debug\net8.0-windows\ref\mapGenerator.dll
+E:\Programs\MapVisualisation\code2\mapGenerator\mapGenerator\obj\Debug\net8.0-windows\mapGenerator.sourcelink.json

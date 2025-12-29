@@ -22,3 +22,4 @@ E:\Programs\MapVisualisation\code2\mapGenerator\frontEnd\bin\Debug\net8.0-window
 E:\Programs\MapVisualisation\code2\mapGenerator\frontEnd\bin\Debug\net8.0-windows\mapGenerator.pdb
 E:\Programs\MapVisualisation\code2\mapGenerator\frontEnd\obj\Debug\net8.0-windows\frontEnd.csproj.AssemblyReference.cache
 E:\Programs\MapVisualisation\code2\mapGenerator\frontEnd\obj\Debug\net8.0-windows\frontEnd.csproj.Up2Date
+E:\Programs\MapVisualisation\code2\mapGenerator\frontEnd\obj\Debug\net8.0-windows\frontEnd.sourcelink.json
