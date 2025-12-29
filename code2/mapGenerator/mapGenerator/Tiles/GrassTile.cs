@@ -4,7 +4,7 @@ namespace mapGenerator.Tiles;
 
 public class GrassTile : Tile
 {
-    public GrassTile() : base(2, Colors.LawnGreen)
+    public GrassTile() : base(5, Colors.LawnGreen)
     {
         AddAllowedAdjacent<BeachTile>();
         AddAllowedAdjacent<ForestTile>(); 

@@ -1,7 +1,9 @@
-﻿using System.Windows;
+﻿using System.Collections.Concurrent;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using mapGenerator;
 using mapGenerator.Tiles;
 
@@ -12,17 +14,22 @@ namespace frontEnd;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private TileGrid _tileGrid; 
-    private int _tileSize = 40; 
-    private const int ChunkSize = 32; 
+    private TileGrid _tileGrid = null!;
+    private int _tileSize = 40;
+    private const int ChunkSize = 32;
     private const int Dpi = 96;
-    
-    public MainWindow(TileGrid tileGrid)
+
+    private ConcurrentDictionary<(int, int), RenderTargetBitmap> _chunkCache
+        = new ConcurrentDictionary<(int, int), RenderTargetBitmap>();
+
+    private ConcurrentDictionary<Color, SolidColorBrush> _brushCache
+        = new ConcurrentDictionary<Color, SolidColorBrush>();
+
+    public MainWindow()
     {
-        this._tileGrid = tileGrid;
         InitializeComponent();
 
-        GenerateMap(1, 1);
+        _ = GenerateMap(1, 1);
     }
 
     private void GenerateButton_Click(object sender, RoutedEventArgs e)
@@ -31,11 +38,11 @@ public partial class MainWindow : Window
         {
             _tileSize = CalculateSquareSize(MapCanvas, rows, columns);
 
-            GenerateMap(rows, columns);
+            _ = GenerateMap(rows, columns);
         }
         else
         {
-            MessageBox.Show("Please enter valid numbers for rows and columns."); // Error handling for input
+            MessageBox.Show("Please enter valid numbers for rows and columns.");
         }
     }
 
@@ -48,8 +55,9 @@ public partial class MainWindow : Window
         var posHeight = Math.Floor((currentHeight) / rows);
 
         var squareSize = posWidth <= posHeight ? posWidth : posHeight;
-        
+
         if (!(squareSize < 1)) return (int)squareSize;
+
         MessageBox.Show(
             $"The generated map has a higher resolution {columns}, {rows}" +
             $" than possible space. {Math.Floor(currentWidth)}, {Math.Floor(currentHeight)} " +
@@ -59,38 +67,68 @@ public partial class MainWindow : Window
         return (int)squareSize;
     }
 
-    private void DrawMap()
+    private async Task DrawMapAsync()
     {
-        // Clear existing children only if we are not caching the bitmap
+        // Clear existing children
         MapCanvas.Children.Clear();
 
         var chunkCountX = (int)Math.Ceiling((double)_tileGrid.Width / ChunkSize);
         var chunkCountY = (int)Math.Ceiling((double)_tileGrid.Height / ChunkSize);
 
-        for (var chunkY = 0; chunkY < chunkCountY; chunkY++)
+        // Prepare chunk data on background thread
+        var chunkData = await Task.Run(() =>
         {
-            for (var chunkX = 0; chunkX < chunkCountX; chunkX++)
+            var chunks = new ConcurrentBag<(int ChunkX, int ChunkY, int ChunkWidth, int ChunkHeight)>();
+
+            for (var chunkY = 0; chunkY < chunkCountY; chunkY++)
             {
-                var chunkWidth = Math.Min(ChunkSize, _tileGrid.Width - chunkX * ChunkSize);
-                var chunkHeight = Math.Min(ChunkSize, _tileGrid.Height - chunkY * ChunkSize);
-
-                var bitmapSource = RenderChunk(chunkX, chunkY, chunkWidth, chunkHeight);
-                var mappedImage = new Image
+                for (var chunkX = 0; chunkX < chunkCountX; chunkX++)
                 {
-                    Source = bitmapSource
-                };
+                    var chunkWidth = Math.Min(ChunkSize, _tileGrid.Width - chunkX * ChunkSize);
+                    var chunkHeight = Math.Min(ChunkSize, _tileGrid.Height - chunkY * ChunkSize);
 
+                    chunks.Add((chunkX, chunkY, chunkWidth, chunkHeight));
+                }
+            }
+
+            return chunks;
+        });
+        // Render chunks on UI thread
+        await Dispatcher.InvokeAsync(() =>
+        {
+            foreach (var (chunkX, chunkY, chunkWidth, chunkHeight) in chunkData)
+            {
+                // Use cached or generate new chunk bitmap
+                var bitmapSource = _chunkCache.GetOrAdd(
+                    (chunkX, chunkY),
+                    _ => RenderChunk(chunkX, chunkY, chunkWidth, chunkHeight)
+                );
+
+                var mappedImage = new Image { Source = bitmapSource };
                 MapCanvas.Children.Add(mappedImage);
                 Canvas.SetLeft(mappedImage, chunkX * ChunkSize * _tileSize);
                 Canvas.SetTop(mappedImage, chunkY * ChunkSize * _tileSize);
             }
-        }
+        });
     }
 
+// Optimize RenderChunk to be more efficient
     private RenderTargetBitmap RenderChunk(int chunkX, int chunkY, int chunkWidth, int chunkHeight)
     {
-        var bitmapSource = new RenderTargetBitmap(chunkWidth * _tileSize, chunkHeight * _tileSize, Dpi, Dpi,
-            PixelFormats.Pbgra32);
+        // Ensure this method is called on the UI thread
+        if (!Dispatcher.CheckAccess())
+        {
+            return Dispatcher.Invoke(() => RenderChunk(chunkX, chunkY, chunkWidth, chunkHeight));
+        }
+
+        var bitmapSource = new RenderTargetBitmap(
+            chunkWidth * _tileSize,
+            chunkHeight * _tileSize,
+            Dpi,
+            Dpi,
+            PixelFormats.Pbgra32
+        );
+
         var drawingVisual = new DrawingVisual();
 
         using (var dc = drawingVisual.RenderOpen())
@@ -109,11 +147,27 @@ public partial class MainWindow : Window
         }
 
         bitmapSource.Render(drawingVisual);
-
         return bitmapSource;
     }
 
-    private void GenerateMap(int rows, int columns)
+// Modify GetBrush to ensure thread-safety and UI thread creation
+    private SolidColorBrush GetBrush(Color color)
+    {
+        // If not on UI thread, invoke on UI thread
+        if (!Dispatcher.CheckAccess())
+        {
+            return Dispatcher.Invoke(() => GetBrush(color));
+        }
+
+        return _brushCache.GetOrAdd(color, c =>
+        {
+            var brush = new SolidColorBrush(c);
+            brush.Freeze(); // Make the brush immutable for better performance
+            return brush;
+        });
+    }
+
+    private async Task GenerateMap(int rows, int columns)
     {
         var tiles = new List<Tile>
         {
@@ -124,17 +178,10 @@ public partial class MainWindow : Window
         };
 
         _tileGrid = new TileGrid(columns, rows, tiles);
-        DrawMap();
-    }
 
-    private readonly Dictionary<Color, SolidColorBrush> _brushCache = new Dictionary<Color, SolidColorBrush>();
+        // Clear chunk cache when generating new map
+        _chunkCache.Clear();
 
-    private SolidColorBrush GetBrush(Color color)
-    {
-        if (_brushCache.TryGetValue(color, out var brush)) return brush;
-        brush = new SolidColorBrush(color);
-        _brushCache[color] = brush; // Cache it
-
-        return brush;
+        await DrawMapAsync();
     }
 }

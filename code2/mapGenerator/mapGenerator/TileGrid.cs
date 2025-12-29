@@ -64,40 +64,95 @@ public class TileGrid
         return grid[x, y];
     }
 
-    private Tile PickRandomTile()
-    {
-        Random rand = new Random();
-        int totalWeight = tiles.Sum(t => t.Weight);
-        int randomNumber = rand.Next(0, totalWeight);
-
-        foreach (var tile in tiles)
-        {
-            if (randomNumber < tile.Weight)
-            {
-                return tile; // Select the tile based on weight
-            }
-            randomNumber -= tile.Weight;
-        }
-        return tiles[0]; // Fallback to the first tile if none are selected
-    }
-
     private Tile PickWeightedRandomTile(List<Tile> possibleTiles)
     {
-        if (possibleTiles.Count == 0)
-            return null; // No available tile
+        if (possibleTiles == null || possibleTiles.Count == 0)
+            return null;
 
         Random rand = new Random();
-        int totalWeight = possibleTiles.Sum(t => t.Weight);
-        int randomNumber = rand.Next(0, totalWeight);
-
-        foreach (var tile in possibleTiles)
+        int maxWeight = possibleTiles.Max(t => t.Weight);
+    
+        while (true)
         {
-            if (randomNumber < tile.Weight)
+            // Randomly select a tile
+            Tile candidate = possibleTiles[rand.Next(possibleTiles.Count)];
+        
+            // Probability check
+            if (rand.Next(maxWeight) < maxWeight / candidate.Weight)
             {
-                return tile; // Select based on possible tiles' weights
+                return candidate;
             }
-            randomNumber -= tile.Weight;
         }
-        return possibleTiles[0]; // Fallback
     }
+
+    private Tile PickRandomTile()
+    {
+        return PickWeightedRandomTile(tiles);
+    }
+    
+    // private Tile PickRandomTile()
+    // {
+    //     Random rand = new Random();
+    //     int totalWeight = tiles.Sum(t => t.Weight);
+    //     int randomNumber = rand.Next(0, totalWeight);
+    //
+    //     foreach (var tile in tiles)
+    //     {
+    //         if (randomNumber < tile.Weight)
+    //         {
+    //             return tile; // Select the tile based on weight
+    //         }
+    //         randomNumber -= tile.Weight;
+    //     }
+    //     return tiles[0]; // Fallback to the first tile if none are selected
+    // }
+
+    // private Tile PickWeightedRandomTile(List<Tile> possibleTiles)
+    // {
+    //     if (possibleTiles.Count == 0)
+    //         return null; // No available tile
+    //
+    //     Random rand = new Random();
+    //     int totalWeight = possibleTiles.Sum(t => t.Weight);
+    //     int randomNumber = rand.Next(0, totalWeight);
+    //
+    //     foreach (var tile in possibleTiles)
+    //     {
+    //         if (randomNumber < tile.Weight)
+    //         {
+    //             return tile; // Select based on possible tiles' weights
+    //         }
+    //         randomNumber -= tile.Weight;
+    //     }
+    //     return possibleTiles[0]; // Fallback
+    // }
+    // private Tile PickWeightedRandomTile(List<Tile> possibleTiles)
+    // {
+    //     // Early exit for empty list
+    //     if (possibleTiles == null || possibleTiles.Count == 0)
+    //         return null;
+    //
+    //         // Ensure thread-safe random number generation
+    //         Random rand = new Random();
+    //
+    //         // Calculate total weight efficiently
+    //         int totalWeight = possibleTiles.Sum(t => t.Weight);
+    //
+    //         // Generate a random number within the total weight range
+    //         int randomNumber = rand.Next(totalWeight);
+    //
+    //         // Cumulative weight selection
+    //         int cumulativeWeight = 0;
+    //     foreach (var tile in possibleTiles)
+    //     {
+    //         cumulativeWeight += tile.Weight;
+    //         if (randomNumber < cumulativeWeight)
+    //         {
+    //             return tile;
+    //         }
+    //     }
+    //
+    //         // Fallback to last tile if something unexpected occurs
+    //         return possibleTiles[^1]; // C# 8.0+ index from end syntax
+    // }
 }
