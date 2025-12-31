@@ -20,6 +20,14 @@ public class TileGrid
         GenerateGrid();
     }
     
+    Dictionary<(int,int), double> _entropies = new Dictionary<(int, int), double>();
+
+    private Dictionary<(int, int), double> InitialiseEntropies()
+    {
+        return null;
+    }
+
+
     private void GenerateGrid()
     {
         // Initialize the first tile
@@ -89,6 +97,78 @@ public class TileGrid
     {
         return PickWeightedRandomTile(tiles);
     }
+    
+    private Tile CalculateAndSelectTileByEntropy(int x, int y)
+{
+    // Get possible tiles for this location based on constraints
+    List<Tile> possibleTiles = GetPossibleTilesForLocation(x, y);
+
+    if (possibleTiles == null || possibleTiles.Count == 0)
+        return null;
+
+    // Calculate entropy for each possible tile
+    List<(Tile tile, double entropy)> tileEntropies = CalculateTileEntropies(possibleTiles);
+
+    // Sort tiles by entropy (lowest entropy first)
+    tileEntropies.Sort((a, b) => a.entropy.CompareTo(b.entropy));
+
+    // Select a tile from the lowest entropy tiles
+    return SelectTileWithLowestEntropy(tileEntropies);
+}
+
+private List<(Tile tile, double entropy)> CalculateTileEntropies(List<Tile> possibleTiles)
+{
+    var tileEntropies = new List<(Tile tile, double entropy)>();
+
+    foreach (Tile tile in possibleTiles)
+    {
+        double totalWeight = possibleTiles.Sum(t => t.Weight);
+        double tileWeight = tile.Weight;
+
+        // Shannon Entropy Calculation
+        // log(sum(weight)) - (sum(weight * log(weight)) / sum(weight))
+        double entropy = Math.Log(totalWeight) - 
+                         (tileWeight * Math.Log(tileWeight) / totalWeight);
+
+        tileEntropies.Add((tile, entropy));
+    }
+
+    return tileEntropies;
+}
+
+private Tile SelectTileWithLowestEntropy(List<(Tile tile, double entropy)> tileEntropies)
+{
+    // Find the lowest entropy value
+    double lowestEntropy = tileEntropies[0].entropy;
+
+    // Collect all tiles with the lowest entropy
+    var lowestEntropyTiles = tileEntropies
+        .Where(te => Math.Abs(te.entropy - lowestEntropy) < 0.0001)
+        .ToList();
+
+    // Randomly select from tiles with lowest entropy
+    Random rand = new Random();
+    return lowestEntropyTiles[rand.Next(lowestEntropyTiles.Count)].tile;
+}
+
+// Modified grid generation method
+private void GenerateGridWithEntropy()
+{
+    // Initialize the first tile randomly
+    grid[0, 0] = PickRandomTile();
+    
+    // Fill the rest of the grid using entropy-based selection
+    for (int x = 0; x < width; x++)
+    {
+        for (int y = 0; y < height; y++)
+        {
+            if (grid[x, y] == null) // Only fill empty tiles
+            {
+                grid[x, y] = CalculateAndSelectTileByEntropy(x, y);
+            }
+        }
+    }
+}
     
     // private Tile PickRandomTile()
     // {

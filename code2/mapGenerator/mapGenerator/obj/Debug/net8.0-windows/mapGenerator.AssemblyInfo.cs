@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("mapGenerator")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c558dab268c0cbb8c3945ff92b077f06c2858a24")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6a2149f897a5d12068deb0c9552eae4fac0c247d")]
 [assembly: System.Reflection.AssemblyProductAttribute("mapGenerator")]
 [assembly: System.Reflection.AssemblyTitleAttribute("mapGenerator")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

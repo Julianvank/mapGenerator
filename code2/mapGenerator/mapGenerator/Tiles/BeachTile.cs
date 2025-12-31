@@ -5,7 +5,7 @@ namespace mapGenerator.Tiles;
 public class BeachTile : Tile
 {
     /// <inheritdoc />
-    public BeachTile() : base(4, Colors.SandyBrown)
+    public BeachTile() : base(5, Colors.SandyBrown)
     {
         AddAllowedAdjacent<BeachTile>();
         AddAllowedAdjacent<SeaTile>();
